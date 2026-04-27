@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory & Order Management</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1f2e 0%, #1e293b 100%);
+    border-bottom: 1px solid #2d3748;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header .logo {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 600; color: #f1f5f9; }
+  header p  { font-size: 0.78rem; color: #64748b; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: #1a1f2e;
+    border: 1px solid #2d3748;
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .card h2 {
+    font-size: 1rem; font-weight: 600;
+    color: #c7d2fe;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .icon-purple { background: rgba(99,102,241,0.2); }
+  .icon-teal   { background: rgba(20,184,166,0.2); }
+  .icon-orange { background: rgba(251,146,60,0.2); }
+  .icon-pink   { background: rgba(236,72,153,0.2); }
+
+  label { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 5px; }
+  input, select {
+    width: 100%; padding: 9px 12px;
+    background: #0f1117; border: 1px solid #334155;
+    border-radius: 8px; color: #e2e8f0; font-size: 0.87rem;
+    outline: none; margin-bottom: 12px; transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: #6366f1; }
+
+  button {
+    width: 100%; padding: 10px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff; font-size: 0.87rem; font-weight: 600;
+    border: none; border-radius: 9px; cursor: pointer;
+    transition: opacity .2s;
+  }
+  button:hover { opacity: .88; }
+  button:active { opacity: .75; }
+
+  .result {
+    margin-top: 14px; padding: 12px 14px;
+    background: #0f1117; border: 1px solid #1e293b;
+    border-radius: 9px; font-size: 0.8rem;
+    color: #94a3b8; min-height: 48px;
+    max-height: 220px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* product / order cards inside result */
+  .item-card {
+    background: #1e293b; border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+    border-left: 3px solid #6366f1;
+  }
+  .item-card:last-child { margin-bottom: 0; }
+  .item-card .name { font-weight: 600; color: #e2e8f0; font-size: 0.85rem; }
+  .item-card .meta { color: #64748b; font-size: 0.76rem; margin-top: 3px; }
+  .item-card .badge {
+    display: inline-block; padding: 2px 8px;
+    border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+    margin-top: 5px;
+  }
+  .badge-green { background: rgba(16,185,129,.15); color: #10b981; }
+  .badge-red   { background: rgba(239,68,68,.15);  color: #ef4444; }
+  .badge-blue  { background: rgba(99,102,241,.15); color: #818cf8; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #1e293b; border: 1px solid #334155;
+    color: #e2e8f0; padding: 12px 18px;
+    border-radius: 10px; font-size: 0.83rem;
+    opacity: 0; transform: translateY(10px);
+    transition: all .3s; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📦</div>
+  <div>
+    <h1>Inventory & Order Management</h1>
+    <p>FastAPI · In-Memory · Cloud-Ready</p>
+  </div>
+</header>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- ADD PRODUCT -->
+    <div class="card">
+      <h2><span class="icon icon-purple">➕</span> Add Product</h2>
+      <label>Product Name</label>
+      <input id="p-name" type="text" placeholder="e.g. Wireless Mouse">
+      <label>Price (₹)</label>
+      <input id="p-price" type="number" placeholder="e.g. 599" min="0">
+      <label>Stock Quantity</label>
+      <input id="p-stock" type="number" placeholder="e.g. 50" min="0">
+      <button onclick="addProduct()">Add Product</button>
+      <div class="result" id="add-product-result">Response will appear here…</div>
+    </div>
+
+    <!-- CREATE ORDER -->
+    <div class="card">
+      <h2><span class="icon icon-teal">🛒</span> Create Order</h2>
+      <label>Customer Name</label>
+      <input id="o-customer" type="text" placeholder="e.g. Rahul Sharma">
+      <label>Product ID</label>
+      <input id="o-pid" type="text" placeholder="Paste product ID from list">
+      <label>Quantity</label>
+      <input id="o-qty" type="number" placeholder="e.g. 2" min="1">
+      <button onclick="createOrder()">Place Order</button>
+      <div class="result" id="create-order-result">Response will appear here…</div>
+    </div>
+
+    <!-- VIEW PRODUCTS -->
+    <div class="card">
+      <h2><span class="icon icon-orange">📋</span> View Products</h2>
+      <button onclick="loadProducts()">Refresh Products</button>
+      <div class="result" id="products-list">Click Refresh to load…</div>
+    </div>
+
+    <!-- VIEW ORDERS -->
+    <div class="card">
+      <h2><span class="icon icon-pink">📑</span> View Orders</h2>
+      <button onclick="loadOrders()">Refresh Orders</button>
+      <div class="result" id="orders-list">Click Refresh to load…</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = "http://127.0.0.1:8000";
+
+  function toast(msg, ok = true) {
+    const t = document.getElementById("toast");
+    t.textContent = (ok ? "✅ " : "❌ ") + msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  async function addProduct() {
+    const name  = document.getElementById("p-name").value.trim();
+    const price = parseFloat(document.getElementById("p-price").value);
+    const stock = parseInt(document.getElementById("p-stock").value);
+    const el    = document.getElementById("add-product-result");
+
+    if (!name || isNaN(price) || isNaN(stock)) {
+      el.textContent = "⚠️ Please fill all fields."; return;
+    }
+    try {
+      const res  = await fetch(`${API}/products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, price, stock }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      const p = data.product;
+      el.innerHTML = `<div class="item-card">
+        <div class="name">${p.name}</div>
+        <div class="meta">ID: <b>${p.id}</b> &nbsp;|&nbsp; Price: ₹${p.price} &nbsp;|&nbsp; Stock: ${p.stock}</div>
+        <span class="badge badge-green">Added ✓</span>
+      </div>`;
+      toast("Product added!");
+      ["p-name","p-price","p-stock"].forEach(id => document.getElementById(id).value = "");
+    } catch(e) { el.textContent = "❌ Error: " + e.message; toast(e.message, false); }
+  }
+
+  async function createOrder() {
+    const customer    = document.getElementById("o-customer").value.trim();
+    const product_id  = document.getElementById("o-pid").value.trim();
+    const quantity    = parseInt(document.getElementById("o-qty").value);
+    const el          = document.getElementById("create-order-result");
+
+    if (!customer || !product_id || isNaN(quantity)) {
+      el.textContent = "⚠️ Please fill all fields."; return;
+    }
+    try {
+      const res  = await fetch(`${API}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customer, items: [{ product_id, quantity }] }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      const o = data.order;
+      el.innerHTML = `<div class="item-card">
+        <div class="name">Order #${o.id} — ${o.customer}</div>
+        <div class="meta">${o.items[0].product_name} × ${o.items[0].quantity} = ₹${o.total}</div>
+        <div class="meta">${o.created_at}</div>
+        <span class="badge badge-blue">${o.status}</span>
+      </div>`;
+      toast("Order placed!");
+    } catch(e) { el.textContent = "❌ Error: " + e.message; toast(e.message, false); }
+  }
+
+  async function loadProducts() {
+    const el = document.getElementById("products-list");
+    try {
+      const res  = await fetch(`${API}/products`);
+      const data = await res.json();
+      if (!data.products.length) { el.textContent = "No products yet."; return; }
+      el.innerHTML = data.products.map(p => `
+        <div class="item-card">
+          <div class="name">${p.name}</div>
+          <div class="meta">ID: <b>${p.id}</b> &nbsp;|&nbsp; Price: ₹${p.price}</div>
+          <span class="badge ${p.stock > 0 ? 'badge-green' : 'badge-red'}">
+            Stock: ${p.stock}
+          </span>
+        </div>`).join("");
+    } catch(e) { el.textContent = "❌ Cannot connect. Is the server running?"; }
+  }
+
+  async function loadOrders() {
+    const el = document.getElementById("orders-list");
+    try {
+      const res  = await fetch(`${API}/orders`);
+      const data = await res.json();
+      if (!data.orders.length) { el.textContent = "No orders yet."; return; }
+      el.innerHTML = data.orders.map(o => `
+        <div class="item-card">
+          <div class="name">Order #${o.id} — ${o.customer}</div>
+          <div class="meta">${o.items.map(i => `${i.product_name} × ${i.quantity}`).join(", ")}</div>
+          <div class="meta">Total: ₹${o.total} &nbsp;|&nbsp; ${o.created_at}</div>
+          <span class="badge badge-blue">${o.status}</span>
+        </div>`).join("");
+    } catch(e) { el.textContent = "❌ Cannot connect. Is the server running?"; }
+  }
+</script>
+</body>
+</html>
